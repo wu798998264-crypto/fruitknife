@@ -1,23 +1,25 @@
-# 水果刀 3.2.0
+# 水果刀 3.3.0
 
 Windows 短剧封面浏览、选集与分档下载。原仓库持续更新，保留原播放器入口。
 
 ## 下载
 
-[最新发布 v3.2.0](https://github.com/wu798998264-crypto/fruitknife/releases/tag/v3.2.0)
+[最新发布 v3.3.0](https://github.com/wu798998264-crypto/fruitknife/releases/tag/v3.3.0)
 
-- `fruitknife-3.2.0-windows-x64-setup.exe`：Windows x64 安装包，安装新的封面下载组件。
-- `fruitknife-3.2.0-win.zip`：完整便携包，含原播放器；完整解压后运行 **启动水果刀.exe**。
+- `fruitknife-3.3.0-windows-x64-setup.exe`：Windows x64 安装包，安装新的封面下载组件。
+- `fruitknife-3.3.0-win.zip`：完整便携包，含原播放器；完整解压后运行 **启动水果刀.exe**。
 - `SHA256SUMS.txt`：文件校验值。
-- `fruitknife-3.2.0-runtime-win.zip`：源码构建用 FFmpeg/FFprobe，普通用户无需另下。
+- `fruitknife-3.3.0-runtime-win.zip`：源码构建用 FFmpeg/FFprobe，普通用户无需另下。
 
-安装包未做代码签名，部分 Windows 设备会显示信誉提示。macOS 尚未发布本轮3.2.0构建，旧版保留在历史 Releases。
+安装包未做代码签名，部分 Windows 设备会显示信誉提示。macOS 尚未发布本轮3.3.0构建，旧版保留在历史 Releases。
 
 ## 新界面
 
 - 搜索结果显示真实封面，支持 HEIC；详情可看简介和完整集表。
 - 下载时选择 **360p / 480p / 540p / 720p / 1080p**，支持单集、多集、全选。
 - 独立下载进程、顺序任务队列、停止与手动继续、收藏、选择保存目录、打开文件/所在文件夹。
+- 批量下载在列表与磁盘中都按文件夹收录，展开查看分集；卡片 ×、多选、全选和清空仅清理记录，保留本机文件。
+- 临时网络错误有限重试、队列暂停后明确恢复；使用无进度超时，不因持续正常下载的总时长较长而中断。
 - 校验完整时长、实际尺寸、音轨及全片解码；明确指定的档位不可用时直接报错。
 - openhongguo 0.4.1 目录与播放 + guoapp 搜索/分享解析，SDK随包。授权拒绝、限流时停止，不自动更换匿名设备。
 
@@ -35,6 +37,6 @@ Windows 短剧封面浏览、选集与分档下载。原仓库持续更新，保
 
 ## 源码与构建
 
-[desktop/](desktop/) 是3.2.0完整桌面源码、固定依赖锁、公开SDK与构建脚本；[构建说明](desktop/README.md)。`electron-build/` 保留2.0历史改造资料，`h/`、`m/`、`u/` 的旧模块更新索引保持兼容。
+[desktop/](desktop/) 是3.3.0完整桌面源码、固定依赖锁、公开SDK与构建脚本；[构建说明](desktop/README.md)。`electron-build/` 保留2.0历史改造资料，`h/`、`m/`、`u/` 的旧模块更新索引保持兼容。
 
 应用及适配层 GPL-3.0-only；openhongguo Apache-2.0。详见 [组件许可](desktop/THIRD-PARTY-NOTICES.md)。安装包不包含用户资料、Cookie、设备缓存或已下载视频。

@@ -1,10 +1,10 @@
-# 水果刀 3.2.0 桌面源码
+# 水果刀 3.3.0 桌面源码
 
 Windows 封面浏览、选集和五档下载。取目录/播放使用固定 openhongguo 0.4.1，搜索和分享解析采用 guoapp。完整公开源码与许可在本目录，安装包不含用户资料。
 
 ## 构建
 
-需要 Node.js 24 和 Windows x64。执行 `npm ci`，从本仓库 v3.2.0 Release 下载 `fruitknife-3.2.0-runtime-win.zip`，把里面的 `tools` 目录解压到本目录的 `runtime/tools`，然后 `npm run dist:win`。运行组件的来源、版本和 SHA256 见 `runtime/tools/NOTICE.txt`。构建使用锁定的 Electron 42.4.0、electron-builder 26.15.3。
+需要 Node.js 24 和 Windows x64。执行 `npm ci`，从本仓库 v3.3.0 Release 下载 `fruitknife-3.3.0-runtime-win.zip`，把里面的 `tools` 目录解压到本目录的 `runtime/tools`，然后 `npm run dist:win`。运行组件的来源、版本和 SHA256 见 `runtime/tools/NOTICE.txt`。构建使用锁定的 Electron 42.4.0、electron-builder 26.15.3。
 
 构建输出位于 `build/windows/dist`。再次构建请设置全新的 `FRUITKNIFE_BUILD_DIR`。构建可使用 `FRUITKNIFE_ELECTRON_DIST`、`FRUITKNIFE_BUILDER_ROOT`、`FRUITKNIFE_MODULES_DIR`、`FRUITKNIFE_TOOLS_DIR` 复用已有本机工具；这些路径只用于构建，不写进产品和上传源码。
 

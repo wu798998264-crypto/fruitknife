@@ -29,6 +29,8 @@ jobs:
           python desktop/scripts/ci-package.py prepare
       - name: Offline verification
         run: node desktop/scripts/test-offline.mjs
+      - name: Batch and record preservation verification
+        run: node desktop/scripts/test-records.mjs
       - name: Build installer
         working-directory: desktop
         run: npm run dist:win
@@ -39,7 +41,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         shell: pwsh
         run: |
-          gh release upload v3.2.0 --repo $env:GITHUB_REPOSITORY desktop/build/windows/publish/fruitknife-3.2.0-windows-x64-setup.exe desktop/build/windows/publish/fruitknife-3.2.0-win.zip desktop/build/windows/publish/fruitknife-3.2.0-runtime-win.zip desktop/build/windows/publish/SHA256SUMS.txt --clobber
+          $version = (Get-Content desktop/package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          $draft = gh release view $tag --repo $env:GITHUB_REPOSITORY --json isDraft --jq .isDraft
+          if ($LASTEXITCODE -ne 0 -or $draft -ne 'true') { throw 'Only a new draft release may receive assets' }
+          gh release upload $tag --repo $env:GITHUB_REPOSITORY "desktop/build/windows/publish/fruitknife-$version-windows-x64-setup.exe" "desktop/build/windows/publish/fruitknife-$version-win.zip" "desktop/build/windows/publish/fruitknife-$version-runtime-win.zip" desktop/build/windows/publish/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Release upload failed' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release-receipts

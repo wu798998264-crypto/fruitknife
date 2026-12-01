@@ -7,7 +7,7 @@ const builder=process.env.FRUITKNIFE_BUILDER_ROOT?req(process.env.FRUITKNIFE_BUI
 const pkg=JSON.parse(fs.readFileSync(path.join(project,'package.json'))),appDir=path.join(stage,'app');
 if(fs.existsSync(stage))throw Error('Build directory already exists; choose a fresh FRUITKNIFE_BUILD_DIR');
 fs.mkdirSync(appDir,{recursive:true});
-const sourceFiles=['package.json','main.cjs','preload.cjs','worker.cjs','renderer.js','index.html','style.css','LICENSE','THIRD-PARTY-NOTICES.md'];
+const sourceFiles=['package.json','main.cjs','preload.cjs','worker.cjs','task-errors.cjs','task-records.cjs','download-media.cjs','renderer.js','index.html','style.css','LICENSE','THIRD-PARTY-NOTICES.md'];
 for(const file of sourceFiles)fs.copyFileSync(path.join(project,file),path.join(appDir,file));
 fs.cpSync(path.join(project,'vendor'),path.join(appDir,'vendor'),{recursive:true});
 fs.mkdirSync(path.join(appDir,'node_modules'),{recursive:true});

@@ -1,6 +1,7 @@
 import hashlib, json, os, shutil, subprocess, sys, tarfile, tempfile, zipfile
 from pathlib import Path
 project=Path(__file__).resolve().parents[1]
+version=json.loads((project/'package.json').read_text(encoding='utf-8'))['version']
 build=project/'build/windows'
 tools=project/'runtime/tools'
 baseline=Path(os.environ['RUNNER_TEMP'])/'fruitknife-3.1.6-win.zip'
@@ -32,7 +33,7 @@ with zipfile.ZipFile(baseline) as z:
         assert dest.resolve().is_relative_to(portable.resolve())
         dest.parent.mkdir(parents=True,exist_ok=True);dest.write_bytes(z.read(entry))
 subprocess.run([r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe','/nologo','/target:winexe','/reference:System.Windows.Forms.dll',f'/win32icon:{project / "build-resources/app_icon.ico"}',f'/out:{portable / "启动水果刀.exe"}',str(project/'scripts/launcher.cs')],check=True)
-(portable/'开始使用.txt').write_text('水果刀3.2.0\n完整解压后运行 启动水果刀.exe。原播放器保留在 水果刀.exe。\n升级前备份，勿覆盖或删除userdata。封面下载支持五档；缺档报错。\n',encoding='utf-8-sig')
+(portable/'开始使用.txt').write_text(f'水果刀{version}\n完整解压后运行 启动水果刀.exe。原播放器保留在 水果刀.exe。\n升级前备份，勿覆盖或删除userdata。封面下载支持五档；缺档报错。\n批量下载按文件夹收录；清除下载记录不会删除本机文件。\n',encoding='utf-8-sig')
 files=[]
 for p in sorted(portable.rglob('*')):
     if not p.is_file():continue
@@ -40,13 +41,13 @@ for p in sorted(portable.rglob('*')):
     assert not any(n.lower() in ('userdata','cache','cookies','profiles') for n in rel.parts)
     assert p.suffix.lower() not in ('.mp4','.log','.part','.ready')
     files.append({'path':rel.as_posix(),'bytes':p.stat().st_size,'sha256':sha(p)})
-with zipfile.ZipFile(public/'fruitknife-3.2.0-win.zip','w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+with zipfile.ZipFile(public/f'fruitknife-{version}-win.zip','w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for p in portable.rglob('*'):
         if p.is_file():z.write(p,p.relative_to(portable.parent).as_posix())
-with zipfile.ZipFile(public/'fruitknife-3.2.0-runtime-win.zip','w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
+with zipfile.ZipFile(public/f'fruitknife-{version}-runtime-win.zip','w',zipfile.ZIP_DEFLATED,compresslevel=5) as z:
     for name in ['ffmpeg.exe','ffprobe.exe','NOTICE.txt']:z.write(tools/name,'tools/'+name)
     z.write(project/'LICENSE','LICENSE')
-shutil.copyfile(build/'dist/fruitknife-3.2.0-windows-x64-setup.exe',public/'fruitknife-3.2.0-windows-x64-setup.exe')
+shutil.copyfile(build/f'dist/fruitknife-{version}-windows-x64-setup.exe',public/f'fruitknife-{version}-windows-x64-setup.exe')
 assets=[{'name':p.name,'size':p.stat().st_size,'sha256':sha(p)} for p in public.iterdir() if p.suffix in ('.exe','.zip')]
 (public/'SHA256SUMS.txt').write_text(''.join(a['sha256']+'  '+a['name']+'\n' for a in assets),encoding='ascii')
 (public/'package-audit.json').write_text(json.dumps({'passed':True,'assets':assets,'files':files,'userDataIncluded':False},ensure_ascii=False,indent=2),encoding='utf-8')

@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,readFile,writeFile} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {join,dirname,relative} from 'node:path';
+import {tmpdir} from 'node:os';
+import records from '../task-records.cjs';
+const {enqueueRecords,clearRecords,migrateBatchRecords}=records,root=await mkdtemp(join(tmpdir(),'fruitknife-records-'));
+const state={directory:root,tasks:[]},catalog={series_title:'困兽:之战/测试',episodes:[4,5].map(n=>({vid_index:n,vid:'synthetic-'+n}))};
+const request={seriesId:'synthetic-series',quality:'720p',episodes:[4,5,4]};
+const tasks=enqueueRecords(state,catalog,request,existsSync);assert.equal(tasks.length,2);assert(tasks[0].batchId);assert.equal(tasks[0].batchId,tasks[1].batchId);assert.equal(dirname(tasks[0].file),dirname(tasks[1].file));assert(!relative(root,tasks[0].file).startsWith('..'));state.tasks.push(...tasks);
+assert.equal(enqueueRecords(state,catalog,request,existsSync).length,0);
+assert.throws(()=>clearRecords(state,[tasks[0].id]),/先停止/);assert.equal(state.tasks.length,2);
+await mkdir(tasks[0].batchDirectory,{recursive:true});for(const t of tasks){t.status='done';await writeFile(t.file,'完整本机文件保留 '+t.episode);await writeFile(t.file+'.receipt.json','原回执保留');}
+const before=await Promise.all(tasks.map(t=>readFile(t.file,'utf8')));assert.equal(clearRecords(state,[tasks[0].id]).cleared,1);assert.equal(state.tasks.length,1);assert.equal(state.tasks[0].batchId,tasks[0].batchId);
+state.queueError={taskId:tasks[1].id,code:'TEMPORARY_NETWORK',message:'合成上游暂停'};
+assert.equal(clearRecords(state,[tasks[1].id]).filesDeleted,false);assert.equal(state.tasks.length,0);assert.equal(state.queueError.taskId,undefined);assert(state.queueError);
+assert.deepEqual(await Promise.all(tasks.map(t=>readFile(t.file,'utf8'))),before);for(const t of tasks)assert.equal(await readFile(t.file+'.receipt.json','utf8'),'原回执保留');
+const old=tasks.map(({batchId,batchDirectory,...t})=>t);migrateBatchRecords(old);assert.equal(old[0].batchId,old[1].batchId);assert.equal(old[0].file,tasks[0].file);const snapshot=JSON.stringify(old);migrateBatchRecords(old);assert.equal(JSON.stringify(old),snapshot);
+const next=enqueueRecords(state,catalog,request,existsSync);assert.notEqual(next[0].batchDirectory,tasks[0].batchDirectory);assert.throws(()=>enqueueRecords(state,catalog,{...request,episodes:[99]},existsSync));
+console.log('PASS batch directory/identity, duplicate prevention, active-task guard, single/bulk clear, original files and receipts intact, legacy grouping and migration idempotency');

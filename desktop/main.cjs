@@ -1,5 +1,7 @@
 const {app,BrowserWindow,ipcMain,dialog,shell,net}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),{fork,spawn}=require('node:child_process'),crypto=require('node:crypto');
+const {errorDetails,pauseQueue,checkRetry}=require('./task-errors.cjs');
+const {enqueueRecords,clearRecords,migrateBatchRecords}=require('./task-records.cjs');
 const APPDIR=app.isPackaged?path.dirname(process.execPath):__dirname;
 const legacyLayout=path.basename(APPDIR)==='封面下载版';
 const ROOT=process.env.FRUITKNIFE_HOME||(legacyLayout?path.dirname(APPDIR):APPDIR);
@@ -11,7 +13,8 @@ fs.mkdirSync(DATA,{recursive:true});app.setPath('userData',path.join(DATA,'windo
 const stateFile=path.join(DATA,'state.json'),cacheFile=path.join(DATA,'device.json');
 let state={directory:legacyLayout||process.env.FRUITKNIFE_HOME?path.join(ROOT,'高清下载','download'):path.join(app.getPath('downloads'),'水果刀'),quality:'720p',favorites:[],tasks:[]},win,running,closing=false;
 try{state={...state,...JSON.parse(fs.readFileSync(stateFile,'utf8'))};}catch(e){if(e.code!=='ENOENT')throw e;}
-for(const task of state.tasks)if(['running','queued'].includes(task.status)){task.status='interrupted';task.phase='上次退出中断，点击继续';}
+migrateBatchRecords(state.tasks);
+for(const task of state.tasks)if(task.status==='running'||(task.status==='queued'&&!state.queueError)){task.status='interrupted';task.phase='上次退出中断，点击继续';}
 const catalogs=new Map(),children=new Set(),covers=new Map(),qualities=['360p','480p','540p','720p','1080p'];
 function save(){const tmp=stateFile+'.tmp';fs.writeFileSync(tmp,JSON.stringify(state,null,2));fs.renameSync(tmp,stateFile);}
 function publish(){if(win&&!win.isDestroyed())win.webContents.send('state',state);}
@@ -19,45 +22,41 @@ function worker(payload,onProgress){
  const proc=fork(path.join(__dirname,'worker.cjs'),[],{execPath:process.execPath,env:{...process.env,ELECTRON_RUN_AS_NODE:'1'},windowsHide:true,stdio:['ignore','ignore','ignore','ipc']});children.add(proc);
  let settled=false;
  const promise=new Promise((resolve,reject)=>{const finish=(fn,v)=>{if(!settled){settled=true;fn(v);}};
-  proc.on('message',v=>{if(v.progress)onProgress?.(v.progress);if(v.result)finish(resolve,v.result);if(v.error)finish(reject,Error(v.error));});
+  proc.on('message',v=>{if(v.progress)onProgress?.(v.progress);if(v.result)finish(resolve,v.result);if(v.error)finish(reject,Object.assign(Error(v.error.message||v.error),typeof v.error==='object'?v.error:{}));});
   proc.on('error',e=>finish(reject,e));proc.on('exit',code=>{children.delete(proc);finish(reject,Error('任务进程中断 '+code+'，可继续'));});
  });proc.send({...payload,cacheFile});return {proc,promise};
 }
 async function pump(){
- if(running||closing)return;const t=state.tasks.find(t=>t.status==='queued');if(!t)return;
+ if(running||closing||state.queueError)return;const t=state.tasks.find(t=>t.status==='queued');if(!t)return;
  t.status='running';t.error='';save();publish();
  const job=worker({action:'download',task:t,stage:path.join(DATA,'temporary',t.id),ffmpeg:path.join(TOOLS,'ffmpeg.exe'),ffprobe:path.join(TOOLS,'ffprobe.exe')},progress=>{Object.assign(t,progress);publish();});running={...job,id:t.id};
  try{t.receipt=await job.promise;t.status='done';t.percent=100;t.phase='整集校验通过';}
- catch(e){t.status=t.stopRequested?'interrupted':'failed';t.error=e.message;t.phase=t.stopRequested?'已停止，可继续':'下载未完成';}
+ catch(e){t.status=t.stopRequested?'interrupted':'failed';t.error=e.message;t.errorDetails=errorDetails(e);t.phase=t.stopRequested?'已停止，可继续':'下载未完成';if(!t.stopRequested)pauseQueue(state,e,t.id);}
  finally{delete t.stopRequested;running=null;save();publish();pump();}
 }
 function handler(name,fn){ipcMain.handle(name,async(event,p)=>{
  if(event.sender!==win?.webContents)throw Error('无效调用');
- try{return {ok:true,value:await fn(p)};}catch(e){return {ok:false,error:String(e.message||e).replace(/https?:\/\/\S+/g,'[地址]').slice(-1000)};}
+ try{return {ok:true,value:await fn(p)};}catch(e){const detail=errorDetails(e);return {ok:false,error:detail.message,errorDetails:detail};}
  });}
 handler('state',()=>({...state,version:app.getVersion(),classicAvailable:fs.existsSync(path.join(ROOT,'水果刀.exe'))&&path.resolve(path.join(ROOT,'水果刀.exe'))!==path.resolve(process.execPath)}));
 handler('search',async p=>{if(typeof p?.query!=='string'||!p.query.trim()||p.query.length>300||!Number.isInteger(p.page)||p.page<1||p.page>100)throw Error('请输入剧名');return worker({action:'search',query:p.query,page:p.page}).promise;});
-handler('inspect',async source=>{if(typeof source!=='string'||source.length>3000)throw Error('链接无效');const r=await worker({action:'inspect',source}).promise;catalogs.set(r.series_id,r);return r;});
+handler('inspect',async source=>{if(typeof source!=='string'||source.length>3000)throw Error('链接无效');checkRetry(state);try{const r=await worker({action:'inspect',source}).promise;catalogs.set(r.series_id,r);if(!state.queueError?.taskId)delete state.queueError;save();publish();return r;}catch(e){pauseQueue(state,e);save();publish();throw e;}});
+handler('resume-queue',()=>{checkRetry(state);const task=state.tasks.find(t=>t.id===state.queueError?.taskId);if(task?.status==='failed'){task.status='queued';task.phase='等待重试';}delete state.queueError;save();publish();pump();return true;});
 handler('quality',q=>{if(!qualities.includes(q))throw Error('清晰度无效');state.quality=q;save();return q;});
 handler('directory',async()=>{const r=await dialog.showOpenDialog(win,{title:'选择视频保存位置',defaultPath:state.directory,properties:['openDirectory','createDirectory']});if(!r.canceled){state.directory=r.filePaths[0];save();publish();}return state.directory;});
 handler('enqueue',p=>{
- const catalog=catalogs.get(p?.seriesId);if(!catalog||!qualities.includes(p.quality)||!Array.isArray(p.episodes)||!p.episodes.length)throw Error('请先选择短剧、集数和清晰度');
- const episodes=[...new Set(p.episodes)];if(episodes.some(n=>!catalog.episodes.some(e=>e.vid_index===n)))throw Error('所选集数不在目录中');
- const added=[];for(const n of episodes){
-  const previous=state.tasks.find(t=>t.seriesId===p.seriesId&&t.episode===n&&t.quality===p.quality&&(['running','queued'].includes(t.status)||(t.status==='done'&&fs.existsSync(t.file))));
-  if(previous)continue;
-  const id=crypto.randomUUID(),title=catalog.series_title,folder=title.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,70)||'短剧';
-  const t={id,title,seriesId:p.seriesId,videoId:catalog.episodes.find(e=>e.vid_index===n).vid,episode:n,quality:p.quality,status:'queued',phase:'等待下载',percent:0,createdAt:new Date().toISOString(),file:path.join(state.directory,folder,`第${String(n).padStart(3,'0')}集_${p.quality}_${id.slice(0,8)}.mp4`)};
-  state.tasks.push(t);added.push(id);
- }save();publish();pump();return added;
+ const added=enqueueRecords(state,catalogs.get(p?.seriesId),p,fs.existsSync);
+ for(const t of added)fs.mkdirSync(path.dirname(t.file),{recursive:true});
+ state.tasks.push(...added);save();publish();pump();return added.map(t=>t.id);
 });
+handler('clear-records',p=>{const result=clearRecords(state,p?.ids);save();publish();return result;});
 handler('task',async p=>{
  const t=state.tasks.find(t=>t.id===p?.id);if(!t)throw Error('任务不存在');
  if(p.action==='stop'){
   if(t.status==='queued'){t.status='interrupted';t.phase='已停止，可继续';}
   if(running?.id===t.id){t.stopRequested=true;running.proc.send({action:'cancel'});}save();publish();
  }else if(p.action==='retry'){
-  if(!['failed','interrupted'].includes(t.status))return;t.status='queued';t.phase='等待继续';save();publish();pump();
+  if(!['failed','interrupted'].includes(t.status))return;checkRetry(state);delete state.queueError;t.status='queued';t.phase='等待继续';save();publish();pump();
  }else if(p.action==='folder'){if(fs.existsSync(t.file))shell.showItemInFolder(t.file);else{await fs.promises.mkdir(path.dirname(t.file),{recursive:true});await shell.openPath(path.dirname(t.file));}}
  else if(p.action==='open'){if(t.status!=='done'||!fs.existsSync(t.file))throw Error('文件尚未完成或已移走');const error=await shell.openPath(t.file);if(error)throw Error(error);}
  else throw Error('未知操作');return true;
