@@ -1,36 +1,40 @@
-# 水果刀 2.0
+# 水果刀 3.2.0
 
-红果短剧批量下载工具（Windows 桌面版，绿色免安装）。
+Windows 短剧封面浏览、选集与分档下载。原仓库持续更新，保留原播放器入口。
 
-**下载**：[Releases · v2.0.0](https://github.com/wu798998264-crypto/fruitknife/releases/tag/v2.0.0) → `fruitknife-2.0.0.zip`，解压运行 `水果刀.exe`。
+## 下载
 
-## 2.0 内核
+[最新发布 v3.2.0](https://github.com/wu798998264-crypto/fruitknife/releases/tag/v3.2.0)
 
-Electron 28 + React 桌面应用（基于成熟的红果下载内核改造为水果刀品牌）：
+- `fruitknife-3.2.0-windows-x64-setup.exe`：Windows x64 安装包，安装新的封面下载组件。
+- `fruitknife-3.2.0-win.zip`：完整便携包，含原播放器；完整解压后运行 **启动水果刀.exe**。
+- `SHA256SUMS.txt`：文件校验值。
+- `fruitknife-3.2.0-runtime-win.zip`：源码构建用 FFmpeg/FFprobe，普通用户无需另下。
 
-- **取流**：`multi_video_model`，device_level=4 直取 bytevc1（标准 HEVC/hvc1），
-  content_type 自动回退（官方剧 1004 / 用户投稿 1001 / 1003 / 1002）
-- **解密**：自研 CENC-AES-CTR（subsample 感知 + moov 重建 encv→hvc1 + stco/co64 修正），
-  输出标准 HEVC MP4，无水印，全程不依赖 ffmpeg 解密
-- **搜索**：`search/suggest/v1`（`bookapi/search/tab` 已被服务端风控），
-  缺封面/集数的条目用 `multi_video_detail` 并发补全
-- **界面**：无广告、无启动弹窗
+安装包未做代码签名，部分 Windows 设备会显示信誉提示。macOS 尚未发布本轮3.2.0构建，旧版保留在历史 Releases。
 
-## 仓库结构
+## 新界面
 
-```
-electron-build/            2.0 构建与改造
-├── README.md              改造与打包要点（asar 打包坑、ELECTRON_RUN_AS_NODE、封面修复）
-├── _safe_patch.py         品牌替换（对压缩 React bundle 只做字符串字面量替换）
-├── _patch_search.py       searchSeries 重写为 suggest 方案
-├── _seticon.py            exe PE 资源写入水果刀图标（UpdateResourceW）
-└── patches/               修复后的 main.js / hongguo.js / package.json
-```
+- 搜索结果显示真实封面，支持 HEIC；详情可看简介和完整集表。
+- 下载时选择 **360p / 480p / 540p / 720p / 1080p**，支持单集、多集、全选。
+- 独立下载进程、顺序任务队列、停止与手动继续、收藏、选择保存目录、打开文件/所在文件夹。
+- 校验完整时长、实际尺寸、音轨及全片解码；明确指定的档位不可用时直接报错。
+- openhongguo 0.4.1 目录与播放 + guoapp 搜索/分享解析，SDK随包。授权拒绝、限流时停止，不自动更换匿名设备。
 
-复现方式：解包参考应用 app.asar（`@electron/asar extract`）→ 应用 patches 与脚本 →
-`@electron/asar pack`（`--unpack-dir "{node_modules/@ffmpeg-installer,node_modules/libheif-js}"`）→
-部署时 `app.asar` 与 `app.asar.unpacked` 成对同步。
+## 升级与资料
 
-## 历史
+升级前完整备份原水果刀目录。安装到原目录的 `封面下载版` 子目录，可继续读取父目录 `userdata/cover-downloads` 的新版记录，旧播放器资料保持原位。原播放器的收藏与新界面收藏未合并，侧栏可打开原播放器。
 
-1.x（PyQt 版）源码见 git 历史（提交 ≤ 5e3ec3c），2.0 起不再维护。
+全新安装到其他目录时，资料在 `%APPDATA%/Fruitknife/cover-downloads`，默认媒体保存在系统下载目录的“水果刀”文件夹。程序和资料分离。未完成分集继续时重新下载；这不是字节断点续传。
+
+## 实测范围
+
+2026-12-01，以《困兽之战》第4集（354.267秒）统一验证：360p、480p、540p、720p、1080p均有完整带音轨文件通过全片解码。最终打包EXE新增通过480p/1080p；1080p停止、界面重载、继续和完成回读通过。没有用前三集或10秒试看代替目标集。
+
+这些结果证明该剧该集和当前通道，不承诺所有作品、分集或整部连续下载均可用。整部19集本轮未下载；旧播放器内部播放/下载路径保留原实现。
+
+## 源码与构建
+
+[desktop/](desktop/) 是3.2.0完整桌面源码、固定依赖锁、公开SDK与构建脚本；[构建说明](desktop/README.md)。`electron-build/` 保留2.0历史改造资料，`h/`、`m/`、`u/` 的旧模块更新索引保持兼容。
+
+应用及适配层 GPL-3.0-only；openhongguo Apache-2.0。详见 [组件许可](desktop/THIRD-PARTY-NOTICES.md)。安装包不包含用户资料、Cookie、设备缓存或已下载视频。

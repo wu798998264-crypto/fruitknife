@@ -1,0 +1,15 @@
+FFmpeg 6.0 essentials (Gyan.dev, GCC 12.2.0, --enable-gpl --enable-version3).
+Binary SHA256: e9fd5e711debab9d680955fc1e38a2c1160fd280b144476cc3f62bc43ef49db1
+Source release: https://ffmpeg.org/releases/ffmpeg-6.0.tar.xz
+Build distributor: https://www.gyan.dev/ffmpeg/builds/
+Reused unchanged from the public Fruitknife v3.1.6 Windows archive.
+
+FFprobe 2023-02-13-git-2296078397 essentials (Gyan.dev, --enable-gpl --enable-version3).
+Binary SHA256: f28c4751e7367205267025aaf0fcfc921e34d9b7edaa46bd9c8abaf367fc9051
+Source revision: https://github.com/FFmpeg/FFmpeg/tree/2296078397
+Distribution package: @ffprobe-installer/win32-x64 5.1.0
+
+Both programs are unmodified GPLv3 command-line tools, invoked as separate processes.
+GPLv3 full license is included at ../app/LICENSE.
+Full build configuration is returned by ffmpeg.exe -version and ffprobe.exe -version.
+No user media or account data is included.

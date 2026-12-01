@@ -1,0 +1,38 @@
+{
+  "version": "0.4.1",
+  "source": "https://registry.npmjs.org/openhongguo/-/openhongguo-0.4.1.tgz",
+  "repository": "https://github.com/beilunyang/openhongguo",
+  "integrity": "sha512-zJAaDd7OpBJ51UvkUYui0KQw2jYma6YcVpGPRB6mbkH3gfAM+cgNmyu/slf7NvW7bwzk6oLLoLXShsKrQjCRnA==",
+  "files": [
+    {
+      "path": "index.js",
+      "bytes": 9902,
+      "sha256": "3b3c63c78de86ce95288ed6b20f2a39d34e4b476994ff4768151bb34e313ff0c"
+    },
+    {
+      "path": "package.json",
+      "bytes": 1057,
+      "sha256": "c44ac1c39dd3fe8863a443d69db880dac419c7087a8d447d20289d8f0b519300"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "c95bae1d1ce0235ecccd3560b772ec1efb97f348a79f0fbe0a634f0c2ccefe2c"
+    },
+    {
+      "path": "GO_LICENSE",
+      "bytes": 1453,
+      "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad"
+    },
+    {
+      "path": "dist/wasm_exec.js",
+      "bytes": 16687,
+      "sha256": "45ce9dfe7211247544ab6f4268eb8cb5b6f3d5ae602dc3b51447b7eada99c229"
+    },
+    {
+      "path": "dist/openhongguo.wasm",
+      "bytes": 5256400,
+      "sha256": "f99ac1d4e00b9c81d1c139b84c1aff9e7e4b15d3e558feafb9fdcdc91e9d41d2"
+    }
+  ]
+}

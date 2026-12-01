@@ -1,0 +1,5 @@
+# Preserve the exact public SDK bytes covered by UPSTREAM.json, including on Windows.
+desktop/vendor/** -text
+*.wasm binary
+*.ico binary
+*.png binary
